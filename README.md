@@ -61,6 +61,13 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
 - The manufacturer specific data of a wireless message no longer loses its last
   two bytes.
 - Up to 512 bytes of line idle before a message are skipped.
+- A data record whose value is cut short is refused. A BCD value was filled with
+  zeros the meter never sent.
+- One or two bytes left at the end of a message are reported as not read.
+- The records of a wired message can no longer read its checksum as data.
+- The records after the encrypted blocks of a short header are read.
+- The encrypted extended link layer (CI `0x8D`) checks its payload checksum over
+  the right bytes.
 - `linkReset` works with the broadcast addresses `0xFE` and `0xFF`.
 
 **Added**
@@ -71,6 +78,16 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
   `getVariableData()`.
 - `VariableDataStructure`: `getCiField()`, `getVdr()`, `getTruncatedAt()` and
   `getTruncationCause()`.
+- `getMessageParts()` and `getPayloadParts()`: every part of a message with its
+  offset, for a program that shows how a message was read. `linkLayerParts` does
+  the same for the link layer, also of a damaged message.
+- `VariableDataStructure`: `decodeHeader()`, which needs no key, and
+  `hasStatus()`, `getConfigurationField()`, `getSecurityMode()`,
+  `getCommunicationControl()` and `isRepeated()`.
+- `DataRecord`: `getOffset()`, `getDataOffset()` and `getRawData()`.
+- `DecodingException.getReason()`: malformed, unsupported, key missing or key
+  wrong.
+- Wired messages in security mode 5: `MBusMessage.decode` takes the keys.
 - `WMBusMessage.decode` is public.
 
 ## Support
