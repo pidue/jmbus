@@ -197,7 +197,50 @@ public class DataRecord {
 
     int dataLength;
 
+    // where the record is, or -1
+    private int offset = -1;
+    private byte[] rawData = new byte[0];
+
     int decode(byte[] buffer, int offset) throws DecodingException {
+        int end = decodeRecord(buffer, offset);
+        this.offset = offset;
+        this.rawData = Arrays.copyOfRange(buffer, offset + dib.length + vib.length, end);
+        return end;
+    }
+
+    void setOffset(int offset) {
+        this.offset = offset;
+    }
+
+    /**
+     * Returns the offset of the first byte of this record, its DIF.
+     * 
+     * @return the offset, counted as {@link MessagePart#getOffset()} is, or -1 if the message did not carry the DIB and
+     *         the VIB of this record.
+     */
+    public int getOffset() {
+        return offset;
+    }
+
+    /**
+     * Returns the offset of the first byte after the VIB. In a variable length data field that is its length byte.
+     * 
+     * @return the offset, or -1 if {@link #getOffset()} is.
+     */
+    public int getDataOffset() {
+        return offset == -1 ? -1 : offset + dib.length + vib.length;
+    }
+
+    /**
+     * Returns the bytes of the data field in the order they were sent, with the length byte if it is of variable length.
+     * 
+     * @return a copy of the bytes, empty if the record has no data.
+     */
+    public byte[] getRawData() {
+        return rawData.clone();
+    }
+
+    private int decodeRecord(byte[] buffer, int offset) throws DecodingException {
         int i = offset;
 
         decodeDib(buffer, i);

@@ -116,14 +116,21 @@ class WirelessMessageTest {
         byte[] messageKey = cmacOfOneBlock(KEY, Frames.hex("00", counter, "78563412", "07070707070707"));
         byte[] encrypted = aes("AES/CBC/NoPadding", messageKey, new byte[16], padded());
         // extended link layer, then the AFL with its message counter, then a short header with its extension
-        byte[] message = Frames.hex("8c 20 91", "90 0f 002c 25", counter, "a1a2a3a4a5a6a7a8", "7a 92 00 1007 10",
+        byte[] message = Frames.hex("8c 20 91", "90 0f 002c 25", counter, "a1a2a3a4a5a6a7a8", "7a 92 10 1007 10",
                 HexUtils.bytesToHex(encrypted));
 
         VariableDataStructure data = decode(message, KEY);
         assertVolume(data);
         assertArrayEquals(padded(), data.getVdr());
+        // the status byte of the header after the AFL
+        assertEquals(0x10, data.getStatus());
         assertThrows(DecodingException.class, () -> decode(message, new byte[16]));
         assertThrows(DecodingException.class, () -> decode(message, null));
+
+        // a CI field is at its place, and not at the first byte that has its value
+        byte[] lastOfTheMac = message.clone();
+        lastOfTheMac[19] = 0x7a;
+        assertVolume(decode(lastOfTheMac, KEY));
     }
 
     @Test

@@ -6,9 +6,13 @@
 package dev.pidue.jmbus.wireless;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import dev.pidue.jmbus.DecodingException;
+import dev.pidue.jmbus.MessagePart;
+import dev.pidue.jmbus.MessagePart.Kind;
 import dev.pidue.jmbus.SecondaryAddress;
 import dev.pidue.jmbus.VariableDataStructure;
 
@@ -83,6 +87,28 @@ public class WMBusMessage {
         VariableDataStructure vdr = new VariableDataStructure(buffer, 10, length - 9, secondaryAddress, keyMap);
 
         return new WMBusMessage(signalStrengthInDBm, buffer, controlField, secondaryAddress, vdr);
+    }
+
+    /**
+     * Returns the parts of the link layer. It checks nothing, so it also reads a message that is cut short, as far as it
+     * goes.
+     * 
+     * @param buffer
+     *            the message, from its length byte on, without the CRC bytes.
+     * @return the parts.
+     */
+    public static List<MessagePart> linkLayerParts(byte[] buffer) {
+        Kind[] kinds = { Kind.LENGTH, Kind.CONTROL_FIELD, Kind.MANUFACTURER, Kind.IDENTIFICATION_NUMBER, Kind.VERSION,
+                Kind.DEVICE_TYPE };
+        int[] lengths = { 1, 1, 2, 4, 1, 1 };
+
+        List<MessagePart> parts = new ArrayList<>();
+        int at = 0;
+        for (int i = 0; i < kinds.length && at + lengths[i] <= buffer.length; i++) {
+            parts.add(new MessagePart(kinds[i], buffer, at, lengths[i]));
+            at += lengths[i];
+        }
+        return parts;
     }
 
     /**

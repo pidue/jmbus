@@ -21,7 +21,12 @@ final class Frames {
 
     /** A wired RSP_UD frame with a long header and these records. */
     static byte[] wired(String records) {
-        byte[] user = hex("08", "01", "72", LONG_ADDRESS, "2a", "00", "0000", records);
+        return wired("0000", records);
+    }
+
+    /** The same with this configuration field. */
+    static byte[] wired(String configuration, String records) {
+        byte[] user = hex("08", "01", "72", LONG_ADDRESS, "2a", "00", configuration, records);
         ByteArrayOutputStream frame = new ByteArrayOutputStream();
         frame.write(0x68);
         frame.write(user.length);
