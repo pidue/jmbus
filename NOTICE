@@ -1,0 +1,14 @@
+jmbus (Pidue)
+
+Copyright 2026 Paolo Ferracin (Pidue), for the changes to jMBus 3.3.0
+Copyright 2010-17 Fraunhofer ISE, for jMBus
+
+This library is based on jMBus 3.3.0 by Fraunhofer ISE
+(https://www.openmuc.org/m-bus/). It is not made or endorsed by Fraunhofer ISE.
+
+All source files in this distribution are licensed under the Mozilla Public
+License v2.0 (see LICENSE). This includes HexUtils.java, which has no licence
+header in jMBus 3.3.0 either.
+
+The library uses Bouncy Castle (https://www.bouncycastle.org), which has its
+own licence and is not included in this distribution.
