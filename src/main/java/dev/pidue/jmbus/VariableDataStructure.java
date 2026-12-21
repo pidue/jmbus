@@ -791,6 +791,9 @@ public class VariableDataStructure {
     private byte[] getKey() throws DecodingException {
         byte[] key = keyMap == null ? null : keyMap.get(keyAddress());
         if (key != null) {
+            if (key.length != 16) {
+                throw new DecodingException(Reason.KEY_WRONG, "An AES-128 key has 16 bytes, not " + key.length + ".");
+            }
             return key;
         }
 

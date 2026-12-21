@@ -111,6 +111,14 @@ class MessagePartsTest {
     }
 
     @Test
+    void aCutBcdValueIsNotFilledWithZeros() throws Exception {
+        VariableDataStructure data = decoded("78" + VOLUME + "0c13 4523", null);
+        assertEquals(1, data.getDataRecords().size());
+        assertEquals("RECORD@11+6 NOT_READ@17+4", said(data.getPayloadParts()));
+        assertEquals(6, data.getTruncatedAt());
+    }
+
+    @Test
     void theHeadersNeedNoKey() throws Exception {
         VariableDataStructure data = wireless("7a 92 04 1105" + mode5() + VOLUME, null);
         data.decodeHeader();
@@ -139,6 +147,7 @@ class MessagePartsTest {
         String locked = "7a 92 00 1005" + mode5();
         assertEquals(Reason.KEY_MISSING, refusal(wireless(locked, null)));
         assertEquals(Reason.KEY_WRONG, refusal(wireless(locked, new byte[16])));
+        assertEquals(Reason.KEY_WRONG, refusal(wireless(locked, new byte[8])));
         assertEquals(Reason.MALFORMED, refusal(wireless("7a 92 00 2005" + mode5(), KEY)));
         assertEquals(Reason.UNSUPPORTED, refusal(wireless("7a 92 00 1002" + mode5(), KEY)));
         assertEquals(Reason.UNSUPPORTED, refusal(wireless("a1 92 00", KEY)));

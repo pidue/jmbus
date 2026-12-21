@@ -203,6 +203,10 @@ public class DataRecord {
 
     int decode(byte[] buffer, int offset) throws DecodingException {
         int end = decodeRecord(buffer, offset);
+        if (end > buffer.length) {
+            // copying past the end gives zeros the meter never sent
+            throw new DecodingException("The message ends inside a data record.");
+        }
         this.offset = offset;
         this.rawData = Arrays.copyOfRange(buffer, offset + dib.length + vib.length, end);
         return end;
