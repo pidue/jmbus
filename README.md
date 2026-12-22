@@ -12,7 +12,7 @@ Fraunhofer ISE.
 It needs Java 11 or later. It is on Maven Central:
 
 ```kotlin
-implementation("dev.pidue:jmbus:1.0.0")
+implementation("dev.pidue:jmbus:1.0.2")
 ```
 
 Read a wired meter by its primary address:
