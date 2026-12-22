@@ -70,6 +70,11 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
   mode 7) are read. The status was always 0.
 - The CI field behind an authentication layer is read at its place. About one
   message in 256 was refused as if the key were wrong.
+- A BCD number of variable length has two digits in a byte. Twice as many bytes
+  were read.
+- A compact frame (CI `0x79`) is read with the records of the last full message
+  of the same device, and its two checksums are checked. The values were read
+  from the wrong place.
 - The encrypted extended link layer (CI `0x8D`) checks its payload checksum over
   the right bytes.
 - `linkReset` works with the broadcast addresses `0xFE` and `0xFF`.

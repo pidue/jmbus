@@ -444,10 +444,10 @@ public class DataRecord {
                 dataLength0x0d = variableLength;
             }
             else if ((variableLength >= 0xc0) && (variableLength <= 0xc9)) {
-                dataLength0x0d = 2 * (variableLength - 0xc0);
+                dataLength0x0d = variableLength - 0xc0; // a byte holds two digits
             }
             else if ((variableLength >= 0xd0) && (variableLength <= 0xd9)) {
-                dataLength0x0d = 2 * (variableLength - 0xd0);
+                dataLength0x0d = variableLength - 0xd0; // a byte holds two digits
             }
             else if ((variableLength >= 0xe0) && (variableLength <= 0xef)) {
                 dataLength0x0d = variableLength - 0xe0;

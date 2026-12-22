@@ -7,15 +7,12 @@ package dev.pidue.jmbus;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.ListIterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bouncycastle.crypto.engines.AESEngine;
@@ -349,7 +346,7 @@ public class VariableDataStructure {
             return;
         }
         if (inner == 0x79) {
-            decodeShortFrame(vdr, 3, vdr.length - 3);
+            decodeCompactFrame(3);
         }
         payloadPart(Kind.NOT_READ, 3, vdr.length - 3, null);
     }
@@ -643,43 +640,61 @@ public class VariableDataStructure {
         }
     }
 
-    private void decodeShortFrame(byte[] data, int offset, int length) throws DecodingException {
-        if (!deviceHistory.containsKey(linkLayerSecondaryAddress)) {
-            deviceHistory.put(linkLayerSecondaryAddress, new LinkedList<DataRecord>());
+    /**
+     * Decodes a compact frame: only the data of the records. Their DIBs and VIBs are those of the last full message of
+     * the same device, and two checksums show that they are the right ones: one of the DIBs and VIBs, and one of the
+     * records as a full message holds them.
+     */
+    private void decodeCompactFrame(int at) throws DecodingException {
+        final int checksums = 4;
+        if (vdr.length < at + checksums) {
+            throw new DecodingException("The message ends inside the header of a compact frame.");
         }
-
-        ByteBuffer buf = ByteBuffer.wrap(data, offset, length);
-        buf.order(ByteOrder.nativeOrder());
-
-        // skip checksum data
-        buf.position(4);
-
-        this.dataRecords = deviceHistory.get(linkLayerSecondaryAddress);
-
-        ListIterator<DataRecord> iter = this.dataRecords.listIterator();
-        while (iter.hasNext()) {
-            DataRecord dr = iter.next();
-            try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
-                os.write(dr.getDib());
-                os.write(dr.getVib());
-
-                int tempOffset = dr.getDib().length + dr.getVib().length;
-
-                // This might not be right
-                int dataLegth = tempOffset + dr.getDataLength();
-                byte[] b = new byte[dataLegth - tempOffset];
-                buf.get(b);
-                os.write(b);
-
-                DataRecord newDataRecord = new DataRecord();
-                newDataRecord.decode(os.toByteArray(), 0);
-                newDataRecord.setOffset(-1); // its DIB and VIB came from an earlier message
-                iter.set(newDataRecord);
-            } catch (IOException e) {
-                // ignore
+        List<DataRecord> known = linkLayerSecondaryAddress == null ? null : deviceHistory.get(linkLayerSecondaryAddress);
+        ByteArrayOutputStream format = new ByteArrayOutputStream();
+        if (known != null) {
+            for (DataRecord record : known) {
+                format.write(record.getDib(), 0, record.getDib().length);
+                format.write(record.getVib(), 0, record.getVib().length);
             }
-
         }
+        if (known == null || !hasChecksum(format.toByteArray(), at)) {
+            throw new DecodingException(Reason.UNSUPPORTED,
+                    "This is a compact frame, and no full message of this device with the same records was decoded before.");
+        }
+
+        ByteArrayOutputStream full = new ByteArrayOutputStream();
+        int next = at + checksums;
+        for (DataRecord record : known) {
+            int length = record.getRawData().length;
+            if (next + length > vdr.length) {
+                throw new DecodingException("The message ends inside a compact frame.");
+            }
+            full.write(record.getDib(), 0, record.getDib().length);
+            full.write(record.getVib(), 0, record.getVib().length);
+            full.write(vdr, next, length);
+            next += length;
+        }
+        if (!hasChecksum(full.toByteArray(), at + 2)) {
+            throw new DecodingException("The checksum of a compact frame is wrong.");
+        }
+
+        List<DataRecord> records = new ArrayList<>();
+        byte[] bytes = full.toByteArray();
+        for (int i = 0; i < bytes.length;) {
+            DataRecord record = new DataRecord();
+            i = record.decode(bytes, i);
+            record.setOffset(-1); // its DIB and VIB came from an earlier message
+            records.add(record);
+        }
+        this.dataRecords = records;
+        deviceHistory.put(linkLayerSecondaryAddress, records);
+    }
+
+    /** Whether the two bytes of the payload at this place are the checksum of these bytes. */
+    private boolean hasChecksum(byte[] bytes, int at) {
+        byte[] crc = CRC16.calculateCrc16(bytes);
+        return vdr[at] == crc[0] && vdr[at + 1] == crc[1];
     }
 
     public byte[] decryptMessage(byte[] key) throws DecodingException {

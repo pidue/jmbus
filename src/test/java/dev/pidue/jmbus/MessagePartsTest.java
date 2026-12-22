@@ -172,6 +172,46 @@ class MessagePartsTest {
                 .getVariableDataResponse()));
     }
 
+    private static String checksum(String bytes) {
+        return HexUtils.bytesToHex(CRC16.calculateCrc16(Frames.hex(bytes)));
+    }
+
+    /** Records behind an extended link layer whose session is not encrypted. */
+    private static String open(String inner) {
+        return "8d 20 91 01020300" + checksum(inner) + inner;
+    }
+
+    @Test
+    void aCompactFrameTakesItsRecordsFromTheFullOneBefore() throws Exception {
+        VariableDataStructure full = decoded(open("78" + VOLUME + "02fd17 0400"), null);
+
+        // the volume in BCD and the error flags, with no DIF and no VIF
+        String format = checksum("0c13 02fd17");
+        String compact = "79" + format + checksum("0c13 78563400 02fd17 0800") + "78563400 0800";
+        VariableDataStructure data = decoded(open(compact), null);
+        assertEquals(2, data.getDataRecords().size());
+        assertEquals(new BigDecimal("345.678"), data.getDataRecords().get(0).getScaledDecimalValue());
+        assertEquals("0800", HexUtils.bytesToHex(data.getDataRecords().get(1).getRawData()));
+        // the message before keeps its own values
+        assertEquals(new BigDecimal("12.345"), full.getDataRecords().get(0).getScaledDecimalValue());
+
+        String wrongValues = "79" + format + "0000" + "78563400 0800";
+        assertEquals(Reason.MALFORMED, refusal(wireless(open(wrongValues), null)));
+        String otherFormat = "79" + "0000" + checksum("0c13 78563400 02fd17 0800") + "78563400 0800";
+        assertEquals(Reason.UNSUPPORTED, refusal(wireless(open(otherFormat), null)));
+        String cut = "79" + format + checksum("0c13 78563400 02fd17 0800") + "785634";
+        assertEquals(Reason.MALFORMED, refusal(wireless(open(cut), null)));
+        assertEquals(Reason.MALFORMED, refusal(wireless(open("79" + format), null)));
+    }
+
+    @Test
+    void aBcdNumberOfVariableLengthHasTwoDigitsInAByte() throws Exception {
+        VariableDataStructure data = decoded("78" + "0d78 c4 78563412" + "0d78 d1 05" + VOLUME, null);
+        assertEquals("RECORD@11+7 RECORD@18+4 RECORD@22+6", said(data.getPayloadParts()));
+        assertEquals("78563412", HexUtils.bytesToHex(data.getDataRecords().get(0).getVariableData()));
+        assertEquals(new BigDecimal("12.345"), data.getDataRecords().get(2).getScaledDecimalValue());
+    }
+
     @Test
     void readsAnEncryptedExtendedLinkLayer() throws Exception {
         String inner = "78" + VOLUME;

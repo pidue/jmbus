@@ -1,10 +1,13 @@
 plugins {
     `java-library`
-    `maven-publish`
+    signing
+    id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
 group = "dev.pidue"
-version = "1.0.0-SNAPSHOT"
+// A release is made with -PreleaseVersion=1.0.0 (RELEASING.md).
+val releaseVersion = providers.gradleProperty("releaseVersion").orNull
+version = releaseVersion ?: "1.0.0-SNAPSHOT"
 
 repositories { mavenCentral() }
 
@@ -18,8 +21,6 @@ dependencies {
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
-    withSourcesJar()
-    withJavadocJar()
 }
 
 tasks.compileJava {
@@ -40,27 +41,30 @@ tasks.withType<Jar>().configureEach {
 
 tasks.jar { manifest { attributes("Automatic-Module-Name" to "dev.pidue.jmbus") } }
 
-// No repository is configured here, so nothing can be published by accident.
-publishing {
-    publications {
-        create<MavenPublication>("maven") {
-            from(components["java"])
-            pom {
-                name = "jmbus (Pidue)"
-                description = "Java library that decodes wired and wireless M-Bus messages and reads meters over TCP. Based on jMBus 3.3.0 by Fraunhofer ISE."
-                url = "https://github.com/pidue/jmbus"
-                licenses {
-                    license {
-                        name = "Mozilla Public License, Version 2.0"
-                        url = "https://www.mozilla.org/en-US/MPL/2.0/"
-                    }
-                }
-                developers { developer { id = "pidue"; name = "Paolo Ferracin" } }
-                scm {
-                    url = "https://github.com/pidue/jmbus"
-                    connection = "scm:git:https://github.com/pidue/jmbus.git"
-                }
+// Maven Central. An upload waits on central.sonatype.com until a person
+// presses Publish there, because a version cannot be changed or removed later.
+mavenPublishing {
+    publishToMavenCentral(automaticRelease = false)
+    if (releaseVersion != null) signAllPublications()
+    pom {
+        name = "jmbus (Pidue)"
+        description = "Java library that decodes wired and wireless M-Bus messages and reads meters over TCP. Based on jMBus 3.3.0 by Fraunhofer ISE."
+        inceptionYear = "2026"
+        url = "https://github.com/pidue/jmbus"
+        licenses {
+            license {
+                name = "Mozilla Public License, Version 2.0"
+                url = "https://www.mozilla.org/en-US/MPL/2.0/"
             }
+        }
+        developers { developer { id = "pidue"; name = "Paolo Ferracin"; url = "https://github.com/pidue" } }
+        scm {
+            url = "https://github.com/pidue/jmbus"
+            connection = "scm:git:https://github.com/pidue/jmbus.git"
+            developerConnection = "scm:git:ssh://git@github.com/pidue/jmbus.git"
         }
     }
 }
+
+// gpg signs, so neither the key nor its passphrase is in a file of Gradle's.
+signing { useGpgCmd() }
