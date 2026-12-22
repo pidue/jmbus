@@ -84,7 +84,9 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
   bytes `2F 02` were looked for.
 - The encrypted extended link layer (CI `0x8D`) checks its payload checksum over
   the right bytes.
-- `linkReset` works with the broadcast addresses `0xFE` and `0xFF`.
+- `linkReset` works with the broadcast addresses `0xFE` and `0xFF`. It does not
+  wait for an answer to `0xFF`, because no meter sends one.
+- `discardReceived` throws away what arrived and was not read.
 
 **Added**
 

@@ -27,7 +27,7 @@ class ConnectionTest {
     private final List<String> requests = new CopyOnWriteArrayList<>();
 
     private interface Use {
-        void of(MBusConnection connection) throws IOException;
+        void of(MBusConnection connection) throws Exception;
     }
 
     private void against(Use use, byte[]... answers) throws Exception {
@@ -99,6 +99,34 @@ class ConnectionTest {
 
         // 7B both times: without the reset the second read would send 5B
         assertEquals(List.of("107B017C16", "1040FE3E16", "107B017C16"), requests);
+    }
+
+    @Test
+    void aLinkResetThatNoMeterAnswersDoesNotWait() throws Exception {
+        byte[] frame = Frames.wired("0c13 45230100");
+        against(connection -> {
+            connection.read(1);
+            connection.linkReset(0xff);
+            connection.read(1);
+        }, frame, new byte[0], frame);
+
+        assertEquals(List.of("107B017C16", "1040FF3F16", "107B017C16"), requests);
+    }
+
+    @Test
+    void discardsWhatArrivedBeforeTheRequest() throws Exception {
+        byte[] frame = Frames.wired("0c13 45230100");
+        byte[] late = { (byte) 0xe5, (byte) 0xe5 };
+        against(connection -> {
+            connection.linkReset(0xff);
+            int discarded = 0;
+            for (int i = 0; i < 100 && discarded < late.length; i++) {
+                Thread.sleep(20);
+                discarded += connection.discardReceived();
+            }
+            assertEquals(late.length, discarded);
+            assertEquals(1, connection.read(1).getDataRecords().size());
+        }, late, frame);
     }
 
     @Test

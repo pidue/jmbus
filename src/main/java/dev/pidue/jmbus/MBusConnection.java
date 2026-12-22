@@ -340,6 +340,10 @@ public class MBusConnection implements AutoCloseable {
     /**
      * Sends a SND_NKE message to reset the FCB (frame counter bit).
      * 
+     * Two addresses reach every meter. All of them answer a reset to <code>0xfe</code>, so on a bus with many meters
+     * the acknowledgements after the first can be taken for the answers to later requests. No meter answers a reset to
+     * <code>0xff</code>: this method then returns at once, and the caller gives the meters time to reset.
+     * 
      * @param primaryAddress
      *            the primary address of the meter to reset.
      * @throws IOException
@@ -347,10 +351,13 @@ public class MBusConnection implements AutoCloseable {
      */
     public void linkReset(int primaryAddress) throws IOException {
         sendShortMessage(primaryAddress, 0x40);
-        MBusMessage mBusMessage = receiveMessage();
 
-        if (mBusMessage.getMessageType() != MessageType.SINGLE_CHARACTER) {
-            throw new IOException("Unable to reset link.");
+        if (primaryAddress != 0xff) {
+            MBusMessage mBusMessage = receiveMessage();
+
+            if (mBusMessage.getMessageType() != MessageType.SINGLE_CHARACTER) {
+                throw new IOException("Unable to reset link.");
+            }
         }
 
         if (primaryAddress >= 0xfe) {
@@ -360,6 +367,22 @@ public class MBusConnection implements AutoCloseable {
         else {
             frameCountBits[primaryAddress] = true;
         }
+    }
+
+    /**
+     * Discards the bytes that have arrived and were not read, for example a late answer to an earlier request. It does
+     * not wait for more.
+     * 
+     * @return the number of bytes discarded.
+     * @throws IOException
+     *             if the connection fails.
+     */
+    public int discardReceived() throws IOException {
+        int discarded = 0;
+        while (is.available() > 0) {
+            discarded += (int) is.skip(is.available());
+        }
+        return discarded;
     }
 
     private void componentSelection(boolean deselect) throws IOException {
