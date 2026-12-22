@@ -370,6 +370,19 @@ public class MBusConnection implements AutoCloseable {
     }
 
     /**
+     * Changes how long the next requests wait for an answer, for example for a request that a meter may leave
+     * unanswered.
+     * 
+     * @param timeout
+     *            the timeout in milliseconds. Zero waits without a limit.
+     * @throws IOException
+     *             if the connection fails.
+     */
+    public void setTimeout(int timeout) throws IOException {
+        transportLayer.setTimeout(timeout);
+    }
+
+    /**
      * Discards the bytes that have arrived and were not read, for example a late answer to an earlier request. It does
      * not wait for more.
      * 

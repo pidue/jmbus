@@ -7,6 +7,7 @@ package dev.pidue.jmbus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -127,6 +128,17 @@ class ConnectionTest {
             assertEquals(late.length, discarded);
             assertEquals(1, connection.read(1).getDataRecords().size());
         }, late, frame);
+    }
+
+    @Test
+    void waitsAsLongAsTheLastTimeoutSet() throws Exception {
+        against(connection -> {
+            connection.setTimeout(200);
+            long started = System.nanoTime();
+            assertThrows(IOException.class, () -> connection.read(1));
+            long millis = (System.nanoTime() - started) / 1_000_000;
+            assertTrue(millis >= 150 && millis < 3000, "waited " + millis + " ms, and not the 5000 of the builder");
+        }, new byte[0]);
     }
 
     @Test

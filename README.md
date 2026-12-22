@@ -87,6 +87,7 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
 - `linkReset` works with the broadcast addresses `0xFE` and `0xFF`. It does not
   wait for an answer to `0xFF`, because no meter sends one.
 - `discardReceived` throws away what arrived and was not read.
+- `setTimeout` changes the timeout of an open connection.
 
 **Added**
 
