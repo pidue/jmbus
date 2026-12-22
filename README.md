@@ -75,6 +75,10 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
 - A compact frame (CI `0x79`) is read with the records of the last full message
   of the same device, and its two checksums are checked. The values were read
   from the wrong place.
+- A message in a security mode above 15 is refused. The mode was read with four
+  bits of its five, so mode 16 looked like no encryption.
+- A payload that begins with two fill bytes (`2F 2F`) is read without a key. The
+  bytes `2F 02` were looked for.
 - The encrypted extended link layer (CI `0x8D`) checks its payload checksum over
   the right bytes.
 - `linkReset` works with the broadcast addresses `0xFE` and `0xFF`.

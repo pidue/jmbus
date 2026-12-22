@@ -182,7 +182,7 @@ public class VariableDataStructure {
      * @param at
      *            the offset of its CI field.
      */
-    private void readTransportHeader(int at, int ci) {
+    private void readTransportHeader(int at, int ci) throws DecodingException {
         int i = at + 1;
         switch (ci) {
         case 0x72:
@@ -220,17 +220,20 @@ public class VariableDataStructure {
     }
 
     /** Reads access number, status and configuration field, and returns the offset after them. */
-    private int readShortHeader(int at) {
+    private int readShortHeader(int at) throws DecodingException {
         accessNumber = (int) part(Kind.ACCESS_NUMBER, at, 1).getValue();
         status = (int) part(Kind.STATUS, at + 1, 1).getValue();
         hasStatus = true;
         configurationField = (int) part(Kind.CONFIGURATION_FIELD, at + 2, 2).getValue();
         numberOfEncryptedBlocks = configurationField >> 4 & 0x0f;
-        encryptionMode = EncryptionMode.getInstance(configurationField >> 8 & 0x0f);
-
-        if (msgIsNotEnc(buffer, at + 4) || numberOfEncryptedBlocks == 0) {
-            encryptionMode = EncryptionMode.NONE;
+        boolean readable = msgIsNotEnc(buffer, at + 4);
+        if (getSecurityMode() > 0x0f && !readable) {
+            // the fifth bit of the mode: a payload that is not the standard's
+            throw new DecodingException(Reason.UNSUPPORTED,
+                    "Security mode " + getSecurityMode() + " is not supported.");
         }
+        encryptionMode = readable || numberOfEncryptedBlocks == 0 ? EncryptionMode.NONE
+                : EncryptionMode.getInstance(configurationField >> 8 & 0x0f);
         return at + 4;
     }
 
@@ -540,7 +543,7 @@ public class VariableDataStructure {
     private static boolean msgIsNotEnc(byte[] buffer, int i) {
         byte b = buffer[i];
         byte b2 = buffer[i + 1];
-        return b == (byte) 0x2f && b2 == (byte) 0x02;
+        return b == (byte) 0x2f && b2 == (byte) 0x2f;
     }
 
     private static int readUnsignedByte(byte[] msg, int i) {

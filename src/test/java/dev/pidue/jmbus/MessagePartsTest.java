@@ -172,6 +172,22 @@ class MessagePartsTest {
                 .getVariableDataResponse()));
     }
 
+    /** The mode has five bits. Mode 16 was read as mode 0, and records were read out of what holds none. */
+    @Test
+    void aSecurityModeAboveFifteenIsNotNoEncryption() throws Exception {
+        DecodingException refused = assertThrows(DecodingException.class,
+                () -> decoded("7a 2a 10 0610" + "918c2205b6bf2b0f" + VOLUME, null));
+        assertEquals(Reason.UNSUPPORTED, refused.getReason());
+        // two fill bytes at the start say that it is readable
+        assertEquals(1, decoded("7a 2a 00 0610 2f2f" + VOLUME, null).getDataRecords().size());
+    }
+
+    /** A receiver may pass on a payload it has decrypted, and leave the mode in the header. */
+    @Test
+    void twoFillBytesSayThatAPayloadIsReadable() throws Exception {
+        assertEquals(1, decoded("7a 2a 00 1005" + BLOCK, null).getDataRecords().size());
+    }
+
     private static String checksum(String bytes) {
         return HexUtils.bytesToHex(CRC16.calculateCrc16(Frames.hex(bytes)));
     }
