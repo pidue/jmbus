@@ -182,6 +182,14 @@ class MessagePartsTest {
         assertEquals(1, decoded("7a 2a 00 0610 2f2f" + VOLUME, null).getDataRecords().size());
     }
 
+    /** Mode 10 has no number of blocks where mode 5 has it, and a zero there does not mean a readable payload. */
+    @Test
+    void aSecurityModeWithoutABlockCountIsNotNoEncryption() {
+        DecodingException refused = assertThrows(DecodingException.class,
+                () -> decoded("7a 2a 00 0d2a 1001" + "918c2205b6bf2b0f" + VOLUME, null));
+        assertEquals(Reason.UNSUPPORTED, refused.getReason());
+    }
+
     /** A receiver may pass on a payload it has decrypted, and leave the mode in the header. */
     @Test
     void twoFillBytesSayThatAPayloadIsReadable() throws Exception {

@@ -227,8 +227,8 @@ public class VariableDataStructure {
         configurationField = (int) part(Kind.CONFIGURATION_FIELD, at + 2, 2).getValue();
         numberOfEncryptedBlocks = configurationField >> 4 & 0x0f;
         boolean readable = msgIsNotEnc(buffer, at + 4);
-        if (getSecurityMode() > 0x0f && !readable) {
-            // the fifth bit of the mode: a payload that is not the standard's
+        if (getSecurityMode() > 7 && !readable) {
+            // these have no number of encrypted blocks in this field, and none of them can be decrypted here
             throw new DecodingException(Reason.UNSUPPORTED,
                     "Security mode " + getSecurityMode() + " is not supported.");
         }
