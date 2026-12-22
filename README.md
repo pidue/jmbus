@@ -9,8 +9,11 @@ Fraunhofer ISE.
 
 ## Use
 
-It needs Java 11 or later. It is not on Maven Central yet: run
-`./gradlew publishToMavenLocal` and depend on `dev.pidue:jmbus:1.0.0-SNAPSHOT`.
+It needs Java 11 or later. It is on Maven Central:
+
+```kotlin
+implementation("dev.pidue:jmbus:1.0.0")
+```
 
 Read a wired meter by its primary address:
 
