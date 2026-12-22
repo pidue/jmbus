@@ -66,6 +66,10 @@ The package is `dev.pidue.jmbus`, so both libraries can be used together.
 - One or two bytes left at the end of a message are reported as not read.
 - The records of a wired message can no longer read its checksum as data.
 - The records after the encrypted blocks of a short header are read.
+- The access number and the status byte behind an authentication layer (security
+  mode 7) are read. The status was always 0.
+- The CI field behind an authentication layer is read at its place. About one
+  message in 256 was refused as if the key were wrong.
 - The encrypted extended link layer (CI `0x8D`) checks its payload checksum over
   the right bytes.
 - `linkReset` works with the broadcast addresses `0xFE` and `0xFF`.
